@@ -477,10 +477,9 @@ class RobotUI(object):
                     self.form_error(i, self.alarm_controller_dict,
                                     "Controller Error")
 
-            for m in range(1, len(error_list)):
-                if error_list[m]:
-                    for n in range(len(error_list[m])):
-                        self.form_error(n, self.alarm_servo_dict, "Servo Error")
+            for servo_errors in error_list[1:]:
+                for error_id in servo_errors or []:
+                    self.form_error(error_id, self.alarm_servo_dict, "Servo Error")
         except Exception as e:
             print(f"Both error retrieval methods failed: {e}")
 
