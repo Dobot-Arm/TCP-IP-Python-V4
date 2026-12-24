@@ -126,6 +126,20 @@ class RobotErrorMonitor:
         except KeyboardInterrupt:
             print("\nMonitoring stopped / 监控已停止")
     
+    @staticmethod
+    def _open_error_log(filename):
+        if filename is not None:
+            return open(filename, 'w', encoding='utf-8')
+
+        stem = f"robot_errors_{time.strftime('%Y%m%d_%H%M%S')}"
+        index = 0
+        while True:
+            suffix = f"_{index}" if index else ""
+            try:
+                return open(f"{stem}{suffix}.json", 'x', encoding='utf-8')
+            except FileExistsError:
+                index += 1
+
     def save_error_log(self, filename=None, language="zh_cn"):
         """
         Save error information to file / 保存报警信息到文件
@@ -134,15 +148,13 @@ class RobotErrorMonitor:
             filename (str): Save filename, default is current timestamp / 保存文件名，默认为当前时间戳
             language (str): Language setting / 语言设置
         """
-        if filename is None:
-            filename = f"robot_errors_{time.strftime('%Y%m%d_%H%M%S')}.json"
-        
         error_info = self.get_error_info(language)
         
         if error_info:
             try:
-                with open(filename, 'w', encoding='utf-8') as f:
+                with self._open_error_log(filename) as f:
                     json.dump(error_info, f, ensure_ascii=False, indent=2)
+                    filename = f.name
                 print(f"Error information saved to / 报警信息已保存到: {filename}")
             except Exception as e:
                 print(f"Failed to save file / 保存文件失败: {e}")
