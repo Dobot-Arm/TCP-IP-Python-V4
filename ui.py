@@ -422,15 +422,11 @@ class RobotUI(object):
             if not self.global_state["connect"]:
                 break
 
-            self.client_feed.socket_dobot.setblocking(True)  # Set to blocking mode / 设置为阻塞模式
-            data = bytes()
-            temp = self.client_feed.socket_dobot.recv(144000)
-            if len(temp) > 1440:
-                temp = self.client_feed.socket_dobot.recv(144000)
-            data = temp[0:1440]
-        
-
-            a = np.frombuffer(data, dtype=MyType)
+            try:
+                a = self.client_feed.feedBackData()
+            except ConnectionError as exc:
+                print(exc)
+                break
             print("robot_mode:", a["RobotMode"][0])
             print("TestValue:", hex((a['TestValue'][0])))
             if hex((a['TestValue'][0])) == '0x123456789abcdef':

@@ -3841,6 +3841,7 @@ class DobotApiFeedBack(DobotApi):
     def __init__(self, ip, port, *args):
         super().__init__(ip, port, *args)
         self.__MyType = []
+        self._feedback_buffer = bytearray()
         self.last_recv_time = time.perf_counter()
         
 
@@ -3849,35 +3850,21 @@ class DobotApiFeedBack(DobotApi):
         返回机械臂状态
         Return the robot status
         """
-        self.socket_dobot.setblocking(True)  # Set to blocking mode / 设置为阻塞模式
-        data = bytes()
-        current_recv_time = time.perf_counter() # Timer, get current time / 计时，获取当前时间
-        temp = self.socket_dobot.recv(144000) # Buffer / 缓冲区
-        if len(temp) > 1440:    
-            temp = self.socket_dobot.recv(144000)
-        #print("get:",len(temp))
-        i=0
-        if len(temp) < 1440:
-            while i < 5 :
-                #print("re-receive")  # 重新接收 / re-receive
-                temp = self.socket_dobot.recv(144000)
-                if len(temp) > 1440:
-                    break
-                i+=1
-            if i >= 5:
-                raise Exception("Received data packet is missing, please check the network environment")  # 接收数据包缺失，请检查网络环境 / Received data packet is missing, please check the network environment
-        
-        interval = (current_recv_time - self.last_recv_time) * 1000  # Convert to milliseconds / 转换为毫秒
-        self.last_recv_time = current_recv_time
-        #print(f"Time interval since last receive: {interval:.3f} ms")
-        
-        data = temp[0:1440] # Truncate to 1440 bytes / 截取1440字节
-        #print(len(data))
-        #print(f"Single element size of MyType: {MyType.itemsize} bytes")
-        self.__MyType = None   
+        self.socket_dobot.setblocking(True)
+        size = MyType.itemsize
+        while len(self._feedback_buffer) < size:
+            chunk = self.socket_dobot.recv(144000)
+            if not chunk:
+                self._feedback_buffer.clear()
+                raise ConnectionError("Feedback connection closed / 反馈连接已关闭")
+            self._feedback_buffer.extend(chunk)
 
-        if len(data) == 1440:        
-            self.__MyType = np.frombuffer(data, dtype=MyType)
-
+        # Keep the latest complete status and save any partial next frame.
+        # 使用最新的完整反馈帧，保留下一帧已经收到的部分。
+        end = len(self._feedback_buffer) // size * size
+        data = bytes(self._feedback_buffer[end - size:end])
+        del self._feedback_buffer[:end]
+        self.last_recv_time = time.perf_counter()
+        self.__MyType = np.frombuffer(data, dtype=MyType)
         return self.__MyType
         
