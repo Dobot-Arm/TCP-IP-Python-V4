@@ -72,18 +72,20 @@ class RobotErrorMonitor:
             language (str): Display language / 显示语言
             
         Returns:
-            bool: True means there are errors, False means no errors / True表示有报警，False表示无报警
+            bool: True if alarm entries were returned. False also covers failed queries.
+                  True 表示查到了报警记录，False 也可能表示查询失败。
         """
         error_info = self.get_error_info(language)
         
-        if not error_info or "errMsg" not in error_info:
+        if not isinstance(error_info, dict) or not isinstance(error_info.get("errMsg"), list):
             print("Failed to get error information / 获取报警信息失败")
             return False
         
         errors = error_info["errMsg"]
         
         if not errors:
-            print("✅ Robot status normal, no error information / 机器人状态正常，无报警信息")
+            print("No alarm entries returned. Check for query errors above. / "
+                  "未返回报警记录，请检查上方是否有查询错误。")
             return False
         
         print(f"⚠️  Found {len(errors)} error(s) / 发现 {len(errors)} 个报警:")
