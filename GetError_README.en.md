@@ -99,7 +99,7 @@ if error_info and "errMsg" in error_info:
             print(f"Description: {error['description']}")
             print(f"Solution: {error['solution']}")
     else:
-        print("No alarm information")
+        print("No alarm entries returned. Check for query errors above.")
 
 # Close connection
 dashboard.close()
@@ -123,10 +123,10 @@ error_info_de = dashboard.GetError("de")
 ```python
 try:
     error_info = dashboard.GetError("zh_cn")
-    if error_info is None:
-        print("Failed to get alarm information")
-    elif "errMsg" not in error_info:
-        print("Abnormal return data format")
+    if not isinstance(error_info, dict) or not isinstance(error_info.get("errMsg"), list):
+        print("Unexpected alarm response")
+    elif not error_info["errMsg"]:
+        print("No alarm entries returned. Check for query errors above.")
     else:
         # Handle normal data
         pass
@@ -171,7 +171,7 @@ python get_error_example.py
 }
 ```
 
-### No Alarms
+### Empty alarm list
 
 ```json
 {
@@ -181,9 +181,9 @@ python get_error_example.py
 
 ### Error Cases
 
-- Network connection failure: Returns `None`
-- HTTP request failure: Returns `None`
-- JSON parsing failure: Returns `None`
+The Python `GetError` method also returns `{"errMsg": []}` after a request exception,
+a non-200 alarm response, or a JSON decoding failure. It prints a diagnostic in these cases.
+The empty list alone cannot distinguish a failed query from a successful query with no alarms.
 
 ## Important Notes
 
@@ -202,7 +202,7 @@ python get_error_example.py
    - Check if the robot IP address is correct
    - Confirm network connection is normal
    - Verify port 22000 is open
-2. **Returns None**
+2. **Unexpected empty alarm list**
 
    - Check whether the HTTP request succeeded.
    - Confirm that the robot's firmware version supports this interface.

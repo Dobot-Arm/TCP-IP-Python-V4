@@ -99,7 +99,7 @@ if error_info and "errMsg" in error_info:
             print(f"描述: {error['description']}")
             print(f"解决方案: {error['solution']}")
     else:
-        print("无报警信息")
+        print("未返回报警记录，请检查上方是否有查询错误。")
 
 # 关闭连接
 dashboard.close()
@@ -123,10 +123,10 @@ error_info_de = dashboard.GetError("de")
 ```python
 try:
     error_info = dashboard.GetError("zh_cn")
-    if error_info is None:
-        print("获取报警信息失败")
-    elif "errMsg" not in error_info:
+    if not isinstance(error_info, dict) or not isinstance(error_info.get("errMsg"), list):
         print("返回数据格式异常")
+    elif not error_info["errMsg"]:
+        print("未返回报警记录，请检查上方是否有查询错误。")
     else:
         # 处理正常数据
         pass
@@ -171,7 +171,7 @@ python get_error_example.py
 }
 ```
 
-### 无报警时
+### 报警列表为空时
 
 ```json
 {
@@ -181,9 +181,8 @@ python get_error_example.py
 
 ### 错误情况
 
-- 网络连接失败：返回 `None`
-- HTTP请求失败：返回 `None`
-- JSON解析失败：返回 `None`
+Python 的 `GetError` 方法在请求发生异常、报警接口返回非 200 状态码或 JSON 解析失败时，
+也会打印错误信息并返回 `{"errMsg": []}`。仅凭空列表无法区分查询失败和查询成功但没有报警。
 
 ## 注意事项
 
@@ -202,7 +201,7 @@ python get_error_example.py
    - 检查机器人IP地址是否正确
    - 确认网络连接是否正常
    - 验证端口22000是否开放
-2. **返回None**
+2. **报警列表意外为空**
 
    - 检查HTTP请求是否成功
    - 确认机器人固件版本是否支持该接口
